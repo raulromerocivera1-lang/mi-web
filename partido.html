@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Gestión de Partido</title>
+
+<style>
+body {
+  background:#0b1d3a;
+  color:white;
+  font-family:Arial;
+  font-weight:bold;
+  padding:20px;
+}
+
+h1,h2,h3 { text-align:center; }
+
+input, button, textarea {
+  font-size:16px;
+  margin:4px;
+  padding:6px;
+}
+
+button {
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.bloque {
+  border:2px solid white;
+  padding:10px;
+  margin-bottom:15px;
+}
+
+.fila {
+  display:flex;
+  gap:20px;
+}
+
+.col {
+  flex:1;
+  border:1px solid white;
+  padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>GESTIÓN DE PARTIDO</h1>
+
+<!-- CRONÓMETRO -->
+<div class="bloque">
+  <h2>Marcador</h2>
+
+  <h1 id="reloj">00:00</h1>
+
+  <div style="text-align:center">
+    <button onclick="iniciar()">▶ INICIAR</button>
+    <button onclick="pausar()">⏸ PAUSAR</button>
+    <button onclick="reiniciar()">⏹ REINICIAR</button>
+  </div>
+
+  <div class="fila">
+    <div class="col">
+      Equipo Local<br>
+      <input id="equipoLocal"><br>
+      Goles <input type="number" id="golesLocal" value="0">
+    </div>
+
+    <div class="col">
+      Equipo Visitante<br>
+      <input id="equipoVisitante"><br>
+      Goles <input type="number" id="golesVisitante" value="0">
+    </div>
+  </div>
+</div>
+
+<!-- JUGADORES -->
+<div class="bloque">
+  <h2>Jugadores</h2>
+  Titulares (dorsales separados por coma)<br>
+  <input id="titulares" style="width:100%"><br><br>
+  Suplentes<br>
+  <input id="suplentes" style="width:100%">
+</div>
+
+<!-- CAMBIOS -->
+<div class="bloque">
+  <h2>Cambios</h2>
+
+  <div class="fila">
+    <div>ENTRA<br><input id="entra"></div>
+    <div>SALE<br><input id="sale"></div>
+    <div>MINUTO<br><input id="minCambio" readonly></div>
+  </div>
+
+  <button onclick="añadirCambio()">Añadir cambio</button>
+  <ul id="listaCambios"></ul>
+</div>
+
+<!-- ESTADÍSTICAS -->
+<div class="bloque">
+  <h2>Estadísticas</h2>
+
+  <div class="fila">
+    <div class="col">
+      <h3>LOCAL</h3>
+      Faltas <input id="faltasLocal"><br>
+      Penaltis <input id="penaltisLocal"><br>
+      Amarillas <input id="amarillasLocal"><br>
+      Rojas <input id="rojasLocal"><br>
+      Corners <input id="cornersLocal"><br>
+      Paradas <input id="paradasLocal"><br>
+      Perdidos <input id="perdidosLocal"><br>
+      Recuperados <input id="recuperadosLocal">
+    </div>
+
+    <div class="col">
+      <h3>VISITANTE</h3>
+      Faltas <input id="faltasVisitante"><br>
+      Penaltis <input id="penaltisVisitante"><br>
+      Amarillas <input id="amarillasVisitante"><br>
+      Rojas <input id="rojasVisitante"><br>
+      Corners <input id="cornersVisitante"><br>
+      Paradas <input id="paradasVisitante"><br>
+      Perdidos <input id="perdidosVisitante"><br>
+      Recuperados <input id="recuperadosVisitante">
+    </div>
+  </div>
+</div>
+
+<!-- MINUTOS JUGADOS -->
+<div class="bloque">
+  <h2>Minutos jugados</h2>
+  <button onclick="calcularMinutos()">Calcular</button>
+  <ul id="minutosJugados"></ul>
+</div>
+
+<!-- COMENTARIO -->
+<div class="bloque">
+  <h2>Comentario final</h2>
+  <textarea id="comentario" rows="4" style="width:100%"></textarea>
+</div>
+
+<div style="text-align:center">
+  <button style="font-size:22px" onclick="guardar()">GUARDAR PARTIDO</button>
+</div>
+
+<script>
+let segundos = 0;
+let intervalo = null;
+let cambios = [];
+
+function actualizarReloj() {
+  let min = Math.floor(segundos / 60);
+  let sec = segundos % 60;
+  reloj.innerText =
+    String(min).padStart(2,"0") + ":" + String(sec).padStart(2,"0");
+}
+
+function iniciar() {
+  if (intervalo) return;
+  intervalo = setInterval(() => {
+    if (segundos < 5400) {
+      segundos++;
+      actualizarReloj();
+      minCambio.value = Math.floor(segundos / 60);
+    }
+  }, 1000);
+}
+
+function pausar() {
+  clearInterval(intervalo);
+  intervalo = null;
+}
+
+function reiniciar() {
+  pausar();
+  segundos = 0;
+  actualizarReloj();
+}
+
+function añadirCambio() {
+  if (!entra.value || !sale.value) {
+    alert("Completa entra y sale");
+    return;
+  }
+
+  cambios.push({
+    entra: entra.value,
+    sale: sale.value,
+    minuto: Math.floor(segundos / 60)
+  });
+
+  mostrarCambios();
+  entra.value = sale.value = "";
+}
+
+function mostrarCambios() {
+  listaCambios.innerHTML = "";
+  cambios.forEach(c => {
+    const li = document.createElement("li");
+    li.textContent = `Min ${c.minuto}: Entra ${c.entra} - Sale ${c.sale}`;
+    listaCambios.appendChild(li);
+  });
+}
+
+function calcularMinutos() {
+  const totalMin = Math.floor(segundos / 60);
+  const titularesArr = titulares.value.split(",").map(x=>x.trim()).filter(x=>x);
+  let minutos = {};
+
+  titularesArr.forEach(j => minutos[j] = totalMin);
+
+  cambios.forEach(c => {
+    minutos[c.sale] = c.minuto;
+    minutos[c.entra] = totalMin - c.minuto;
+  });
+
+  minutosJugados.innerHTML = "";
+  for (let j in minutos) {
+    const li = document.createElement("li");
+    li.textContent = `Jugador ${j}: ${minutos[j]} min`;
+    minutosJugados.appendChild(li);
+  }
+}
+
+function guardar() {
+  localStorage.setItem("partido", JSON.stringify({
+    segundos, cambios, comentario: comentario.value
+  }));
+  alert("✅ Partido guardado");
+}
+</script>
+
+</body>
+</html>
+
